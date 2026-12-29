@@ -1,8 +1,19 @@
 import type { SVGProps } from "react";
 
-export type IconName = "grid" | "merge" | "split" | "rotate" | "organize" | "shield" | "upload" | "file" | "chevron" | "arrow" | "folder" | "check" | "close" | "download" | "left" | "right" | "menu";
+export type IconName = "toWord" | "word" | "toImages" | "extract" | "insert" | "search" | "up" | "down" | "create" | "images" | "number" | "grid" | "merge" | "split" | "rotate" | "organize" | "shield" | "upload" | "file" | "chevron" | "arrow" | "folder" | "check" | "close" | "download" | "left" | "right" | "menu";
 
 const paths: Record<IconName, React.ReactNode> = {
+  toWord: <><path d="M5 3h10l4 4v14H5zM15 3v5h4"/><path d="m8 12 2 6 2-4 2 4 2-6"/></>,
+  word: <><path d="M6 3h8l5 5v13H6zM14 3v6h5"/><path d="m8 12 2 6 2-4 2 4 2-6"/></>,
+  toImages: <><path d="M5 3h9l5 5v4M5 3v18h5M14 3v6h5"/><rect x="11" y="13" width="10" height="8" rx="1"/><path d="m12 19 3-3 2 2 2-3 2 3"/></>,
+  extract: <><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7m-7 4h5"/></>,
+  insert: <><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 15h7m-3.5-3.5v7"/></>,
+  up: <path d="m6 15 6-6 6 6"/>,
+  down: <path d="m6 9 6 6 6-6"/>,
+  search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
+  create: <><path d="M6 3h8l5 5v13H6zM14 3v6h5"/><path d="M9 15h7m-3.5-3.5v7"/></>,
+  images: <><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="8" cy="10" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></>,
+  number: <><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 14h7m-7 4h7"/></>,
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
   merge: <><path d="M5 3h7l4 4v5M5 3v10h5M12 3v5h4M10 15h9v6h-9z"/><path d="M14 11v4m-2-2 2 2 2-2"/></>,
   split: <><path d="M7 3h8l4 4v14H5V3h2m8 0v5h4M12 10v3m0 3v4"/><path d="m8 12-2 2 2 2m8-4 2 2-2 2"/></>,

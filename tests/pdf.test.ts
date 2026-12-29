@@ -27,3 +27,14 @@ describe("PDF operations", () => {
     await expect(arrangePdf(bytes, [1])).rejects.toThrow();
   });
 });
+
+it("composes pages in an arbitrary cross-document order", async () => {
+  const { composePdf } = await import("../lib/pdf");
+  const first = await makePdf([200, 300]);
+  const second = await makePdf([400]);
+  const result = await PDFDocument.load(await composePdf([first, second], [
+    { file: 0, page: 0 }, { file: 1, page: 0 }, { file: 0, page: 1 },
+  ]));
+  expect(result.getPages().map(page => page.getWidth())).toEqual([200, 400, 300]);
+  await expect(composePdf([first], [{ file: 0, page: 5 }])).rejects.toThrow();
+});

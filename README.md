@@ -1,19 +1,47 @@
-﻿# OpenPaper (Beta)
+# OpenPaper
 
-**Beta release** — OpenPaper is a privacy-first PDF workspace built with Next.js, React, TypeScript and Tailwind CSS. PDF viewing uses PDF.js and page operations use pdf-lib. Documents are processed in the browser.
+**Beta · A privacy-first PDF workspace**
+
+OpenPaper is a browser-based workspace for creating, viewing, converting and organizing PDFs. Document processing happens locally in the browser. No account is required.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| Create PDF | Write a document or create blank A4 or Letter pages. |
+| Word to PDF | Preview a DOCX file and use the browser’s **Save as PDF** print option. |
+| PDF to Word | Export selectable PDF text to an editable DOCX file. |
+| Images to PDF | Combine and reorder PNG or JPEG images. |
+| PDF to images | Export pages as PNG files or a ZIP archive. |
+| Extract text | Save selectable PDF text as a TXT file. |
+| Merge PDF | Combine PDFs and arrange or remove individual pages. |
+| Split PDF | Select pages to export as a new PDF. |
+| Rotate PDF | Rotate selected pages clockwise or counterclockwise. |
+| Organize PDF | Reorder or remove pages. |
+| Insert blank page | Insert a blank page at a chosen position. |
+| Add page numbers | Add sequential numbers to a PDF. |
+
+Page-editing tools include thumbnail overviews. Select a thumbnail to open the full-page viewer, then close it to return to the editor. Merge and organize also support drag-and-drop ordering and keyboard-accessible move buttons.
 
 ## Getting started
 
-Install Node.js and run the following commands.
+Install Node.js and npm, then run
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Checks
+For a production build
+
+```sh
+npm run build
+npm start
+```
+
+## Development checks
 
 ```sh
 npm run lint
@@ -23,13 +51,14 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-## Current features
+The project uses Next.js, React, TypeScript, Tailwind CSS, PDF.js, pdf-lib, Vitest and Playwright.
 
-- Open and navigate PDFs locally, including drag and drop.
-- Merge PDFs in selection order.
-- Extract selected pages, rotate selected pages clockwise, and reorder or remove pages.
-- Reopen files from the current session. The list is cleared on refresh.
+## Beta limitations
 
-## Limitations
-
-Password-protected or damaged PDFs may not open. The viewer renders pages to a canvas and does not yet provide selectable text, search or screen-reader document content. Page operations create a new PDF and may not preserve document-level features such as forms, outlines or signatures. Large files can be limited by browser memory. Split exports one PDF containing the selected pages.
+- Word import supports DOCX. Save legacy DOC files as DOCX first. Complex layouts may differ in the browser print preview.
+- PDF to Word exports selectable text and page breaks. It does not preserve images or complex formatting.
+- Scanned PDFs require OCR, which is not yet available.
+- Password-protected or damaged PDFs may not open. Some document-level features, including forms, outlines and signatures, may not survive page operations.
+- The PDF viewer currently renders to canvas and does not provide selectable text or screen-reader document content.
+- Large documents and image exports are limited by browser memory. Text creation uses a built-in font with a limited character set.
+- Recent files are kept in the current session and cleared on refresh.

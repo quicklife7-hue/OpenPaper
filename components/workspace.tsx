@@ -1,130 +1,57 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { BrandMark, Icon, type IconName } from "./icons";
+import { useRef, useState, type DragEvent } from "react";
+import { BrandMark, Icon } from "./icons";
 import { PaperIllustration } from "./paper-illustration";
-import { PdfCanvas } from "./pdf-canvas";
-import { arrangePdf, downloadPdf, mergePdfs, type Tool } from "@/lib/pdf";
+import { PdfViewerDialog } from "./pdf-viewer-dialog";
+import { PageEditor } from "./page-editor";
+import { CreationDialog } from "./creation-dialog";
+import type { CreationTool } from "@/lib/create-pdf";
+import { UtilityDialog, type UtilityTool } from "./utility-dialog";
+import type { Tool } from "@/lib/pdf";
 
-const tools: { id: Tool; title: string; description: string; color: string }[] = [
+type WorkspaceTool = Tool | CreationTool | UtilityTool;
+type Category = "Create & convert" | "Edit PDF";
+const categories: Category[] = ["Create & convert", "Edit PDF"];
+
+function isUtilityTool(tool: WorkspaceTool): tool is UtilityTool {
+  return tool === "toImages" || tool === "toWord" || tool === "extract" || tool === "insert";
+}
+
+function categoryFor(tool: WorkspaceTool): Category {
+  return ["create", "word", "images", "toImages", "toWord", "extract"].includes(tool) ? "Create & convert" : "Edit PDF";
+}
+
+function isCreationTool(tool: WorkspaceTool): tool is CreationTool {
+  return tool === "create" || tool === "word" || tool === "images" || tool === "number";
+}
+
+const tools: { id: WorkspaceTool; title: string; description: string; color: string }[] = [
+  { id: "create", title: "Create PDF", description: "Write a document or start with a blank page.", color: "violet" },
+  { id: "word", title: "Word to PDF", description: "Convert a Word DOCX document to PDF.", color: "blue" },
+  { id: "toWord", title: "PDF to Word", description: "Convert selectable PDF text to an editable DOCX.", color: "violet" },
+  { id: "images", title: "Images to PDF", description: "Turn PNG and JPEG images into a PDF.", color: "blue" },
+  { id: "toImages", title: "PDF to images", description: "Export pages as PNG images or a ZIP.", color: "mint" },
+  { id: "extract", title: "Extract text", description: "Save selectable text as a text file.", color: "blue" },
+  { id: "insert", title: "Insert blank page", description: "Add a blank page anywhere in a PDF.", color: "violet" },
   { id: "merge", title: "Merge PDF", description: "Combine multiple PDFs into one file.", color: "violet" },
   { id: "split", title: "Split PDF", description: "Extract pages from a PDF document.", color: "blue" },
   { id: "rotate", title: "Rotate PDF", description: "Turn pages to the right orientation.", color: "orange" },
   { id: "organize", title: "Organize PDF", description: "Reorder or remove document pages.", color: "mint" },
+  { id: "number", title: "Add page numbers", description: "Number the pages of a PDF document.", color: "orange" },
 ];
-
-function Dialog({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => { dialog?.close(); };
-  }, []);
-  return <dialog ref={ref} className={wide ? "dialog wide" : "dialog"} onCancel={onClose} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div className="dialog-heading"><h2>{title}</h2><button className="icon-button" onClick={onClose} aria-label="Close dialog"><Icon name="close"/></button></div>
-    {children}
-  </dialog>;
-}
-
-function Viewer({ file, onClose }: { file: File; onClose: () => void }) {
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(0);
-  const [error, setError] = useState("");
-  const handleError = useCallback((message: string) => setError(message), []);
-  return <Dialog title={file.name} onClose={onClose} wide>
-    <div className="viewer-controls">
-      <button className="icon-button" disabled={page <= 1} onClick={() => setPage(p => p - 1)} aria-label="Previous page"><Icon name="left"/></button>
-      <span>Page {page} of {pages || "…"}</span>
-      <button className="icon-button" disabled={!pages || page >= pages} onClick={() => setPage(p => p + 1)} aria-label="Next page"><Icon name="right"/></button>
-    </div>
-    <div className="viewer-body">{error ? <p role="alert">{error}</p> : <PdfCanvas file={file} page={page} onPages={setPages} onError={handleError}/>}</div>
-  </Dialog>;
-}
-
-function ToolDialog({ tool, onClose }: { tool: Tool; onClose: () => void }) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [order, setOrder] = useState<number[]>([]);
-  const [selected, setSelected] = useState<number[]>([]);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const generation = useRef(0);
-
-  async function addFiles(list: FileList | File[]) {
-    const incoming = Array.from(list);
-    setError(""); setDone(false);
-    if (!incoming.length || incoming.some(f => !f.name.toLowerCase().endsWith(".pdf") || !f.size)) {
-      setError("Choose non-empty PDF files."); return;
-    }
-    if (tool === "merge") { setFiles(old => [...old, ...incoming]); return; }
-    const token = ++generation.current;
-    setBusy(true);
-    try {
-      const { PDFDocument } = await import("pdf-lib");
-      const doc = await PDFDocument.load(await incoming[0].arrayBuffer());
-      if (token !== generation.current) return;
-      const indices = doc.getPageIndices();
-      setFiles([incoming[0]]); setOrder(indices); setSelected(tool === "rotate" ? indices : []);
-    } catch { if (token === generation.current) setError("This PDF could not be opened. It may be damaged or password-protected."); }
-    finally { if (token === generation.current) setBusy(false); }
-  }
-
-  function move(index: number, direction: number) {
-    setOrder(old => {
-      const next = [...old]; const target = index + direction;
-      if (target < 0 || target >= next.length) return old;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  }
-
-  async function run() {
-    setError(""); setBusy(true); setDone(false);
-    try {
-      const bytes = await Promise.all(files.map(async f => new Uint8Array(await f.arrayBuffer())));
-      let result: Uint8Array;
-      if (tool === "merge") result = await mergePdfs(bytes);
-      else {
-        const pages = tool === "split" ? order.filter(i => selected.includes(i)) : order;
-        result = await arrangePdf(bytes[0], pages, tool === "rotate" ? selected : []);
-      }
-      downloadPdf(result, `${tool === "merge" ? "merged" : tool === "split" ? "split" : tool + "d"}-document.pdf`);
-      setDone(true);
-    } catch (e) { setError(e instanceof Error && e.message === "Choose at least one valid page." ? e.message : "The PDF could not be processed. Check that the files can be opened."); }
-    finally { setBusy(false); }
-  }
-
-  const title = tools.find(t => t.id === tool)!.title;
-  return <Dialog title={title} onClose={onClose}>
-    <p className="dialog-description">{tools.find(t => t.id === tool)!.description} Files stay in this browser.</p>
-    <input ref={input} type="file" accept=".pdf,application/pdf" multiple={tool === "merge"} hidden onChange={e => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }}/>
-    <button className="secondary-button" disabled={busy} onClick={() => input.current?.click()}><Icon name="folder"/>{files.length && tool !== "merge" ? "Replace PDF" : "Choose PDF files"}</button>
-    {files.length > 0 && <ul className="file-list">{files.map((f, i) => <li key={i}><Icon name="file"/><span>{f.name}</span>{tool === "merge" && <button className="icon-button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(old => old.filter((_, n) => n !== i))}><Icon name="close"/></button>}</li>)}</ul>}
-    {files.length > 0 && tool !== "merge" && <div className="page-options">
-      <p>{tool === "organize" ? "Reorder or remove pages" : tool === "rotate" ? "Select pages to rotate 90° clockwise" : "Select pages to extract"}</p>
-      <div className="page-list">{order.map((n, i) => <div className="page-row" key={n}>
-        {tool === "organize" ? <><span>Page {n + 1}</span><div className="row-actions">
-          <button className="icon-button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move page ${n + 1} up`}><Icon name="left"/></button>
-          <button className="icon-button" disabled={i === order.length - 1} onClick={() => move(i, 1)} aria-label={`Move page ${n + 1} down`}><Icon name="right"/></button>
-          <button className="icon-button" disabled={order.length <= 1} onClick={() => setOrder(old => old.filter(i => i !== n))} aria-label={`Remove page ${n + 1}`}><Icon name="close"/></button>
-        </div></> : <label><input type="checkbox" checked={selected.includes(n)} onChange={e => setSelected(old => e.target.checked ? [...old, n] : old.filter(i => i !== n))}/> Page {n + 1}</label>}
-      </div>)}</div>
-    </div>}
-    {error && <p className="error" role="alert">{error}</p>}
-    {done && <p className="success" role="status">Your PDF download is ready.</p>}
-    <button className="primary-button action-button" disabled={busy || !files.length || (tool === "merge" && files.length < 2) || ((tool === "split" || tool === "rotate") && !selected.length)} onClick={() => void run()}><Icon name="download"/>{busy ? "Processing…" : "Process and download"}</button>
-  </Dialog>;
-}
 
 export default function Workspace() {
   const input = useRef<HTMLInputElement>(null);
-  const [tool, setTool] = useState<Tool | null>(null);
+  const [tool, setTool] = useState<WorkspaceTool | null>(null);
   const [viewing, setViewing] = useState<File | null>(null);
   const [recent, setRecent] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [category, setCategory] = useState<Category | "All">("All");
+  const [query, setQuery] = useState("");
+  const visibleTools = tools.filter(t => (category === "All" || categoryFor(t.id) === category) && `${t.title} ${t.description}`.toLowerCase().includes(query.trim().toLowerCase()));
   const dragDepth = useRef(0);
 
   function openFile(list: FileList | File[]) {
@@ -140,18 +67,21 @@ export default function Workspace() {
     openFile(e.dataTransfer.files);
   }
 
-  function selectTool(id: Tool) { setTool(id); setMenu(false); }
+  function selectTool(id: WorkspaceTool) { setTool(id); setMenu(false); }
 
   return <div className="app-shell">
     <aside className={menu ? "sidebar mobile-open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><BrandMark/></div><span>OpenPaper</span></div>
       <div className="side-label">WORKSPACE</div>
       <nav aria-label="Workspace navigation" className="side-nav">
-        <button className="nav-item active" onClick={() => { setMenu(false); setTool(null); setViewing(null); }}><Icon name="grid"/>Overview</button>
+        <button className="nav-item active" onClick={() => { setMenu(false); setTool(null); setViewing(null); setCategory("All"); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Icon name="grid"/>Overview</button>
       </nav>
       <div className="side-label tools-label">PDF TOOLS</div>
-      <nav aria-label="PDF tools" className="side-nav">
-        {tools.map(t => <button key={t.id} className="nav-item" onClick={() => selectTool(t.id)}><Icon name={t.id as IconName}/>{t.title}</button>)}
+      <nav aria-label="PDF tools" className="tool-navigation">
+        {categories.map(group => <div className="nav-group" key={group}>
+          <div className="nav-group-label">{group}</div>
+          <div className="side-nav">{tools.filter(t => categoryFor(t.id) === group).map(t => <button key={t.id} className="nav-item" onClick={() => selectTool(t.id)}><Icon name={t.id}/>{t.title}</button>)}</div>
+        </div>)}
       </nav>
       <div className="side-bottom">
         <div className="privacy-card"><div className="privacy-icon"><Icon name="shield"/></div><strong>Privacy by design</strong><p>Your documents are processed locally in your browser.</p></div>
@@ -183,8 +113,15 @@ export default function Workspace() {
         </section>
         {error && <p className="error" role="alert">{error}</p>}
         <section className="tools-section">
-          <div className="section-heading"><div><div className="eyebrow subtle">TOOLBOX</div><h2>PDF tools</h2></div><span className="tool-count">4 tools</span></div>
-          <div className="tool-grid">{tools.map(t => <button key={t.id} className="tool-card" onClick={() => selectTool(t.id)}>
+          <div className="section-heading"><div><div className="eyebrow subtle">TOOLBOX</div><h2>PDF tools</h2></div><span className="tool-count">{tools.length} tools</span></div>
+          <div className="tool-toolbar">
+            <div className="category-tabs" aria-label="Filter tools">
+              {(["All", ...categories] as const).map(item => <button key={item} className={category === item ? "selected" : ""} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}
+            </div>
+            <label className="tool-search"><Icon name="search"/><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a tool" aria-label="Find a PDF tool"/></label>
+          </div>
+          {visibleTools.length === 0 && <div className="empty-recent"><div><strong>No matching tools</strong><p>Try another search or category.</p></div><button className="text-button" onClick={() => { setQuery(""); setCategory("All"); }}>Reset</button></div>}
+          <div className="tool-grid">{visibleTools.map(t => <button key={t.id} className="tool-card" onClick={() => selectTool(t.id)}>
             <span className={`tool-icon ${t.color}`}><Icon name={t.id}/></span>
             <span className="card-arrow"><Icon name="arrow"/></span>
             <strong>{t.title}</strong><span className="card-description">{t.description}</span>
@@ -199,8 +136,7 @@ export default function Workspace() {
         </section>
       </div>
     </main>
-    {tool && <ToolDialog key={tool} tool={tool} onClose={() => setTool(null)}/>}
-    {viewing && <Viewer key={`${viewing.name}-${viewing.lastModified}`} file={viewing} onClose={() => setViewing(null)}/>}
+    {tool && (isUtilityTool(tool) ? <UtilityDialog key={tool} tool={tool} onClose={() => setTool(null)}/> : isCreationTool(tool) ? <CreationDialog key={tool} tool={tool} onClose={() => setTool(null)}/> : <PageEditor key={tool} tool={tool} onClose={() => setTool(null)}/>)}
+    {viewing && <PdfViewerDialog key={`${viewing.name}-${viewing.lastModified}`} file={viewing} onClose={() => setViewing(null)}/>}
   </div>;
 }
-

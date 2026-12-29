@@ -12,6 +12,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "docx": "^9.22.0",
+    "docx-preview": "^0.4.1",
+    "fflate": "^0.8.4",
     "next": "16.5.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",

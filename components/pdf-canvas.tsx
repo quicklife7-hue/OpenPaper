@@ -31,7 +31,7 @@ export function PdfCanvas({ file, page, onPages, onError }: {
       }
     }
     void load();
-    return () => { cancelled = true; if (task) void task.destroy(); };
+    return () => { cancelled = true; if (task) void task.destroy().catch(() => undefined); };
   }, [file, onPages, onError]);
 
   useEffect(() => {
@@ -43,7 +43,9 @@ export function PdfCanvas({ file, page, onPages, onError }: {
       try {
         const pdfPage = await document!.getPage(page);
         if (cancelled) return;
-        const viewport = pdfPage.getViewport({ scale: 1.4 });
+        const base = pdfPage.getViewport({ scale: 1 });
+        const scale = Math.min(1.4, 8192 / base.width, 8192 / base.height, Math.sqrt(16_000_000 / (base.width * base.height)));
+        const viewport = pdfPage.getViewport({ scale });
         target.width = viewport.width;
         target.height = viewport.height;
         render = pdfPage.render({ canvas: target, viewport });
@@ -56,5 +58,5 @@ export function PdfCanvas({ file, page, onPages, onError }: {
     return () => { cancelled = true; render?.cancel(); };
   }, [document, page, onError]);
 
-  return <canvas ref={canvas} className="pdf-canvas" aria-label={`PDF page ${page}`} />;
+  return <canvas key={page} ref={canvas} role="img" className="pdf-canvas" aria-label={`PDF page ${page}`} />;
 }
