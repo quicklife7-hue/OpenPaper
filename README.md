@@ -1,6 +1,8 @@
 # OpenPaper
 
-**Beta · A privacy-first PDF workspace**
+**A free, privacy-first PDF workspace**
+
+[Official website](https://openpaper-docs.netlify.app/) · [Source code](https://github.com/quicklife7-hue/OpenPaper) · [Report an issue](https://github.com/quicklife7-hue/OpenPaper/issues)
 
 OpenPaper is a browser-based workspace for creating, viewing, converting and organizing PDFs. Document processing happens locally in the browser. No account is required.
 
@@ -53,7 +55,7 @@ npm run test:e2e
 
 The project uses Next.js, React, TypeScript, Tailwind CSS, PDF.js, pdf-lib, Vitest and Playwright.
 
-## Beta limitations
+## Current limitations
 
 - Word import supports DOCX. Save legacy DOC files as DOCX first. Complex layouts may differ in the browser print preview.
 - PDF to Word exports selectable text and page breaks. It does not preserve images or complex formatting.
@@ -62,3 +64,7 @@ The project uses Next.js, React, TypeScript, Tailwind CSS, PDF.js, pdf-lib, Vite
 - The PDF viewer currently renders to canvas and does not provide selectable text or screen-reader document content.
 - Large documents and image exports are limited by browser memory. Text creation uses a built-in font with a limited character set.
 - Recent files are kept in the current session and cleared on refresh.
+
+## Contributing
+
+Contributions are welcome. Open an issue to report a problem or discuss a feature, and submit a pull request with a clear description of your changes. Run the development checks above before submitting. Please use sample documents without personal information when reporting PDF issues.
